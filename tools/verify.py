@@ -74,6 +74,21 @@ def main():
     print(f"Fit I: relative coefficient error {error:.4f}")
     for name in ("repeat_ss", "response_ss"):
         print(name, [round(math.sqrt(v / data["blocks"]), 4) for v in data[name]])
+    with (DATA / "limat-paired-fields.csv").open() as stream:
+        pairs = list(csv.DictReader(stream))
+    # Compare the primary series. Keep the second session as a repeatability check.
+    terms = ("r_gr", "r_br", "g_gr", "g_br", "b_gr", "b_br")
+    primary = {r["field_hex"]: r for r in pairs if r["session"] != "2"}
+    repeats = [r for r in pairs if r["session"] == "2"]
+    for row in repeats:
+        difference = max(abs(float(row[t]) - float(primary[row["field_hex"]][t])) for t in terms)
+        print(f"Repeat {row['field_hex']}: largest per-unit slope change {difference:.7f}")
+    fields = ("0x04", "0x08", "0x0A", "0x0E", "0x16", "0x18")
+    model = [[float(primary[field][term]) for field in fields] for term in terms]
+    proposal = [round(v) for v in solve(model, target)]
+    if proposal != [6, 9, 9, -27, -1, -2]:
+        raise ValueError(f"unexpected first combination: {proposal}")
+    print(f"Full-span fit predicts {proposal}; Fit I measures its actual response.")
     with (DATA / "working-point.csv").open() as stream:
         rows = list(csv.DictReader(stream))
     error = relative_error([float(r["measured"]) for r in rows], [float(r["target"]) for r in rows])

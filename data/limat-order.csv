@@ -1,0 +1,5 @@
+amplitude,gamma,baseline_repeat_rms_r,paired_response_rms_r,before_model_rms_r,after_model_rms_r
+8,on,4.2395,5.5379,3.5765,3.5590
+8,bypassed,0.1375,0.2553,,
+32,on,1.5621,4.1751,0.3017,0.3926
+32,bypassed,0.0341,0.7365,,
