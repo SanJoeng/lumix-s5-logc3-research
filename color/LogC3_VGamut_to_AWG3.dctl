@@ -1,0 +1,32 @@
+// Input: normalized RGB in scene-exposure ARRI LogC3 EI 800 / Panasonic V-Gamut.
+// Output: normalized RGB in the same LogC3 encoding / ARRI Wide Gamut 3.
+
+__DEVICE__ float s5_decode_logc3(float code)
+{
+    if (code <= 0.149657834105f)
+        return (code - 0.092809f) / 5.367655f;
+    return (_powf(10.0f, (code - 0.385537f) / 0.247190f) - 0.052272f) / 5.555556f;
+}
+
+__DEVICE__ float s5_encode_logc3(float linear)
+{
+    if (linear <= 0.010591f)
+        return 5.367655f * linear + 0.092809f;
+    return 0.247190f * _log10f(5.555556f * linear + 0.052272f) + 0.385537f;
+}
+
+__DEVICE__ float3 transform(int width, int height, int x, int y,
+                            float red, float green, float blue)
+{
+    float r = s5_decode_logc3(red);
+    float g = s5_decode_logc3(green);
+    float b = s5_decode_logc3(blue);
+
+    // Express each row relative to its own channel so rounded primaries
+    // preserve the neutral axis exactly in the matrix stage.
+    float out_r = r - 0.100674425958f * (g - r) + 0.008671960840f * (b - r);
+    float out_g = g - 0.072657765276f * (r - g) + 0.088884603960f * (b - g);
+    float out_b = b - 0.014945653878f * (r - b) + 0.053425931022f * (g - b);
+
+    return make_float3(s5_encode_logc3(out_r), s5_encode_logc3(out_g), s5_encode_logc3(out_b));
+}
